@@ -1,11 +1,14 @@
 from model.Cliente import Cliente
 from model.Bibliotecario import Bibliotecario
 from model.Livro import Livro
+from model.Emprestimo import Emprestimo
+from datetime import datetime
 
 class Biblioteca:
     def __init__(self):
         self.__usuarios = []
         self.__livros = []
+        self.__emprestimos = []
 
     def getUsuarios(self):
         return self.__usuarios
@@ -64,6 +67,90 @@ class Biblioteca:
         print("=== Acervo da biblioteca ===")
         for livro in self.__livros:
             print(livro)
+
+    def getEmprestimos(self):
+        return self.__emprestimos
+
+    def addEmprestimo(self, emprestimo):
+        self.__emprestimos.append(emprestimo)
+
+    # Procura na lista de objetos o CLIENTE com esse codigo (None se nao achar)
+    def buscarCliente(self, codigo):
+        for usuario in self.__usuarios:
+            if usuario.getCodigo() == codigo and usuario.getTipo() == "Cliente":
+                return usuario
+        return None
+
+    # Procura na lista de objetos o livro com esse codigo (None se nao achar)
+    def buscarLivro(self, codigo):
+        for livro in self.__livros:
+            if livro.getCodigo() == codigo:
+                return livro
+        return None
+
+    # Le o emprestimos.txt (codEmprestimo;codCliente;codLivro;data).
+    # O mesmo codigo de emprestimo aparece em ate 3 linhas (uma por livro):
+    # o dicionario junta essas linhas num unico objeto Emprestimo.
+    def carregarEmprestimos(self):
+        emprestimosPorCodigo = {}
+        try:
+            with open("emprestimos.txt", "r", encoding="utf-8") as arquivo:
+                for linha in arquivo:
+                    if linha.strip() != "":
+                        try:
+                            codEmprestimo, codCliente, codLivro, dataTexto = linha.strip().split(";")
+                            data = datetime.strptime(dataTexto, "%d/%m/%Y")
+
+                            cliente = self.buscarCliente(codCliente)
+                            livro = self.buscarLivro(codLivro)
+
+                            if cliente is None or livro is None:
+                                print("Cliente ou livro não encontrado, linha ignorada: " + linha.strip())
+                            else:
+                                # Primeira vez que aparece esse codigo: cria o emprestimo
+                                if codEmprestimo not in emprestimosPorCodigo:
+                                    emprestimo = Emprestimo(codEmprestimo, cliente, data)
+                                    emprestimo.addLivro(livro)
+                                    emprestimosPorCodigo[codEmprestimo] = emprestimo
+                                else:
+                                    # Codigo repetido: so junta se for o mesmo cliente e a mesma data
+                                    emprestimo = emprestimosPorCodigo[codEmprestimo]
+                                    if emprestimo.getCliente() == cliente and emprestimo.getDataEmprestimo() == data:
+                                        emprestimo.addLivro(livro)
+                                    else:
+                                        print(
+                                            "Empréstimo " + codEmprestimo + " com cliente ou data diferente, linha ignorada: " + linha.strip())
+                        except ValueError:
+                            print("Linha mal formada ou data inválida, ignorada: " + linha.strip())
+        except FileNotFoundError:
+            print("Arquivo emprestimos.txt não encontrado!")
+
+        # Passa os emprestimos montados do dicionario para a lista da biblioteca
+        for emprestimo in emprestimosPorCodigo.values():
+            self.addEmprestimo(emprestimo)
+
+    # Opcao 1 do Cliente: so os emprestimos do cliente logado
+    def listarEmprestimosDoCliente(self, cliente):
+        print()
+        print("=== Meus empréstimos ===")
+        encontrou = False
+        for emprestimo in self.__emprestimos:
+            if emprestimo.getCliente().getCodigo() == cliente.getCodigo():
+                print(emprestimo)
+                print()
+                encontrou = True
+        if not encontrou:
+            print("Você não possui empréstimos.")
+
+    # Opcao 1 do Bibliotecario: emprestimos de todos os clientes
+    def listarTodosEmprestimos(self):
+        print()
+        print("=== Empréstimos de todos os clientes ===")
+        if len(self.__emprestimos) == 0:
+            print("Nenhum empréstimo cadastrado.")
+        for emprestimo in self.__emprestimos:
+            print(emprestimo)
+            print()
 
     # Tela Sobre: dados da empresa ficticia e do grupo (igual para os dois menus)
     def exibirSobre(self):

@@ -4,7 +4,7 @@ from model.Biblioteca import Biblioteca
 def principal():
     biblioteca = Biblioteca()
     biblioteca.carregarUsuarios()
-    biblioteca.carregarLivros()#perguntar em qual é mais pesado em um sistema real carregar todso os livros ou transformar em objeto linha por linha e oque eu nao quier descartar
+    biblioteca.carregarLivros()
 
     print("=== NomeDoSistema | NomeDaEmpresa ===")
     login = input("Informe o login do usuário: ")

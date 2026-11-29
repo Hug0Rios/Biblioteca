@@ -1,109 +1,90 @@
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
+
+# Regras fixas
+PRAZO_DIAS = 14          # prazo de devolucao e dias somados por renovacao
+MAX_RENOVACOES = 2       # cada emprestimo pode ser renovado no maximo 2 vezes
+MULTA_POR_DIA = 1.50     # R$ por dia de atraso, por livro
+MAX_LIVROS = 3           # um emprestimo tem de 1 a 3 livros
+
 
 class Emprestimo:
-    """Empréstimo de 1 a 3 livros feitos por um cliente."""
-
-    PRAZO_DIAS = 14
-    MAX_RENOVACOES = 2
-    MULTA_POR_DIA = 1.50
-    MAX_LIVROS = 3
-    FORMATO_DATA = "%d/%m/%Y"
-
-
-    def __init__(self, codigo, cliente, dataEmprestimo, renovacoes=0):
+    def __init__(self, codigo, cliente, dataEmprestimo):
         self.__codigo = codigo
-        self.__cliente = cliente
-        self.__dataEmprestimo = dataEmprestimo
-        self.__renovacoes = renovacoes
-        self.__livros = []
-
-    def getCodigo(self):
-        return self.__codigo
+        self.__cliente = cliente                # associacao 1: objeto Cliente
+        self.__dataEmprestimo = dataEmprestimo  # objeto datetime
+        self.__livros = []                      # associacao n: objetos Livro
+        self.__renovacoes = 0
 
     def setCodigo(self, codigo):
         self.__codigo = codigo
 
-    def getCliente(self):
-        return self.__cliente
+    def getCodigo(self):
+        return self.__codigo
 
     def setCliente(self, cliente):
         self.__cliente = cliente
 
-    def getDataEmprestimo(self):
-        return self.__dataEmprestimo
+    def getCliente(self):
+        return self.__cliente
 
     def setDataEmprestimo(self, dataEmprestimo):
         self.__dataEmprestimo = dataEmprestimo
 
-    def getRenovacoes(self):
-        return self.__renovacoes
+    def getDataEmprestimo(self):
+        return self.__dataEmprestimo
 
-    def setRenovacoes(self, renovacoes):
-        self.__renovacoes = renovacoes
+    def setLivros(self, livros):
+        self.__livros = livros
 
     def getLivros(self):
         return self.__livros
 
-    def addLivro(self, livro):
-        if len(self.__livros) >= Emprestimo.MAX_LIVROS:
-            raise ValueError(f"empréstimo {self.__codigo} já tem {Emprestimo.MAX_LIVROS} livros")
-        self.__livros.append(livro)
+    def setRenovacoes(self, renovacoes):
+        self.__renovacoes = renovacoes
+
+    def getRenovacoes(self):
+        return self.__renovacoes
 
     def removeLivro(self, livro):
-        if livro in self.__livros:
-            self.__livros.remove(livro)
+        self.__livros.remove(livro)
 
-    def getDataDevolucao(self):
-        """Data do empréstimo + 14 dias, mais 14 dias por renovação."""
-        dias = Emprestimo.PRAZO_DIAS * (1 + self.__renovacoes)
-        return self.__dataEmprestimo + timedelta(days=dias)
+    # Adiciona um livro não passando do limite de 3 por emprestimo.
+    def addLivro(self, livro):
+        if len(self.__livros) < MAX_LIVROS:
+            self.__livros.append(livro)
+        else:
+            print("Empréstimo " + self.__codigo + " já tem " + str(MAX_LIVROS) + " livros. Livro ignorado.")
 
+    # Data prevista = data do emprestimo + 14 dias + 14 dias por renovacao
+    def getDataPrevista(self):
+        diasDePrazo = PRAZO_DIAS + self.__renovacoes * PRAZO_DIAS
+        return self.__dataEmprestimo + timedelta(days=diasDePrazo)
+
+    # Quantos dias passou da data prevista (0 se ainda esta no prazo)
     def getDiasAtraso(self):
-        atraso = (date.today() - self.getDataDevolucao()).days
-        return max(0, atraso)
+        diferenca = datetime.now() - self.getDataPrevista()
+        if diferenca.days > 0:
+            return diferenca.days
+        return 0
 
     def estaAtrasado(self):
         return self.getDiasAtraso() > 0
 
+    # Multa = R$ 1,50 x dias de atraso x quantidade de livros
     def calcularMulta(self):
-        """R$ 1,50 por dia de atraso, por livro."""
-        return self.getDiasAtraso() * Emprestimo.MULTA_POR_DIA * len(self.__livros)
-
-    def renovar(self):
-        """Renova se as regras permitirem; senão lança ValueError com o motivo."""
-        if self.estaAtrasado():
-            raise ValueError(f"Empréstimo {self.__codigo} está atrasado e não pode ser renovado.")
-        if self.__renovacoes >= Emprestimo.MAX_RENOVACOES:
-            raise ValueError(f"Empréstimo {self.__codigo} já atingiu o limite de renovações.")
-        self.__renovacoes += 1
-
-    @staticmethod
-    def converterData(texto):
-        """Converte 'dd/mm/aaaa' em date; lança ValueError se for inválida."""
-        try:
-            return datetime.strptime(texto.strip(), Emprestimo.FORMATO_DATA).date()
-        except ValueError:
-            raise ValueError(f"data inválida '{texto}' (use dd/mm/aaaa)")
-
-    @staticmethod
-    def formatarData(data):
-        return data.strftime(Emprestimo.FORMATO_DATA)
-
-    @staticmethod
-    def formatarMoeda(valor):
-        return f"R$ {valor:.2f}".replace(".", ",")
+        return self.getDiasAtraso() * MULTA_POR_DIA * len(self.__livros)
 
     def __str__(self):
-        texto = (f"Empréstimo nº {self.__codigo} | Cliente: {self.__cliente.getNome()}\n"
-                 f"   Emprestado em: {self.formatarData(self.__dataEmprestimo)}"
-                 f" | Devolução: {self.formatarData(self.getDataDevolucao())}"
-                 f" | Renovações: {self.__renovacoes}/{Emprestimo.MAX_RENOVACOES}\n"
-                 f"   Livros:\n")
+        texto = "Empréstimo " + self.__codigo + " - Cliente: " + self.__cliente.getNome() + "\n"
+        texto += "  Livros:\n"
         for livro in self.__livros:
-            texto += f"      {livro}\n"
+            texto += "    " + str(livro) + "\n"
+        texto += "  Data do empréstimo: " + self.__dataEmprestimo.strftime("%d/%m/%Y") + "\n"
+        texto += "  Devolução prevista: " + self.getDataPrevista().strftime("%d/%m/%Y") + "\n"
+        texto += "  Renovações: " + str(self.__renovacoes) + " de " + str(MAX_RENOVACOES) + "\n"
         if self.estaAtrasado():
-            texto += (f"   ATRASADO há {self.getDiasAtraso()} dia(s) → "
-                      f"Multa: {self.formatarMoeda(self.calcularMulta())}")
+            multa = f"{self.calcularMulta():.2f}".replace(".", ",")   # 54.00 -> 54,00
+            texto += "  Multa: R$ " + multa + " (" + str(self.getDiasAtraso()) + " dias de atraso)"
         else:
-            texto += "   Em dia (sem multa)"
+            texto += "  Sem multa (dentro do prazo)"
         return texto
