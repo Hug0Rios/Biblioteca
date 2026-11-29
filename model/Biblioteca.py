@@ -1,153 +1,78 @@
-import os
 from model.Cliente import Cliente
 from model.Bibliotecario import Bibliotecario
 from model.Livro import Livro
-from model.Emprestimo import Emprestimo
-
 
 class Biblioteca:
-    """Classe central: guarda acervo, usuários e empréstimos e lê/grava os .txt."""
-
-    SEPARADOR = ";"
-
-    def __init__(self, pasta):
-        self.__pasta = pasta
-        self.__usuarios = {}
+    def __init__(self):
+        self.__usuarios = []
         self.__livros = []
-        self.__emprestimos = {}
 
     def getUsuarios(self):
-        return list(self.__usuarios.values())
+        return self.__usuarios
+
+    def addUsuario(self, usuario):
+        self.__usuarios.append(usuario)
 
     def getLivros(self):
         return self.__livros
 
-    def getEmprestimos(self):
-        return list(self.__emprestimos.values())
-
-    def addUsuario(self, usuario):
-        self.__usuarios[usuario.getCodigo()] = usuario
-
-    def removeUsuario(self, usuario):
-        self.__usuarios.pop(usuario.getCodigo(), None)
-
     def addLivro(self, livro):
         self.__livros.append(livro)
 
-    def removeLivro(self, livro):
-        if livro in self.__livros:
-            self.__livros.remove(livro)
+    # Le o usuarios.txt e cria Cliente ou Bibliotecario conforme o campo tipo
+    def carregarUsuarios(self):
+        try:
+            with open("usuarios.txt", "r") as arquivo:
+                for linha in arquivo:
+                    if linha.strip() != "":  # so processa linha que nao esta em branco
+                        try:
+                            codigo, nome, tipo, login, senha = linha.strip().split(";")
+                            # so chega aqui se o split deu certo
+                            if tipo == "Cliente":
+                                self.addUsuario(Cliente(codigo, nome, tipo, login, senha))
+                            elif tipo == "Bibliotecario":
+                                self.addUsuario(Bibliotecario(codigo, nome, tipo, login, senha))
+                        except ValueError:  # linha com campos faltando ou sobrando
+                            print("Linha mal formada ignorada: " + linha.strip())
+        except FileNotFoundError:
+            print("Arquivo usuarios.txt não encontrado!")
 
-    def addEmprestimo(self, emprestimo):
-        self.__emprestimos[emprestimo.getCodigo()] = emprestimo
-
-    def removeEmprestimo(self, emprestimo):
-        self.__emprestimos.pop(emprestimo.getCodigo(), None)
-
-    def buscarLivro(self, codigo):
-        for livro in self.__livros:
-            if livro.getCodigo() == codigo:
-                return livro
-        return None
-
-    def buscarEmprestimo(self, codigo):
-        return self.__emprestimos.get(codigo)
-
-    def getEmprestimosDoCliente(self, cliente):
-        """Só os empréstimos do cliente informado."""
-        return [e for e in self.__emprestimos.values() if e.getCliente() is cliente]
-
+    # Procura o usuario com esse login E essa senha; devolve o objeto ou None
     def autenticar(self, login, senha):
-        """Retorna o usuário se login/senha conferirem; senão None."""
-        for usuario in self.__usuarios.values():
-            if usuario.validarAcesso(login, senha):
+        for usuario in self.__usuarios:
+            if usuario.getLogin() == login and usuario.getSenha() == senha:
                 return usuario
         return None
 
-    def __caminho(self, nomeArquivo):
-        return os.path.join(self.__pasta, nomeArquivo)
-
-    def __lerArquivo(self, nomeArquivo):
-        """Lê um .txt e devolve uma lista de (número da linha, lista de campos)."""
-        linhas = []
+    # Le o livros.txt (codigo;titulo;autor) e cria um objeto Livro por linha
+    def carregarLivros(self):
         try:
-            with open(self.__caminho(nomeArquivo), "r", encoding="utf-8") as arquivo:
-                for numero, linha in enumerate(arquivo, start=1):
-                    linha = linha.strip()
-                    if linha:  # ignora linhas em branco
-                        campos = [campo.strip() for campo in linha.split(self.SEPARADOR)]
-                        linhas.append((numero, campos))
+            with open("livros.txt", "r", encoding="utf-8") as arquivo:
+                for linha in arquivo:
+                    if linha.strip() != "":
+                        try:
+                            codigo, titulo, autor = linha.strip().split(";")
+                            self.addLivro(Livro(codigo, titulo, autor))
+                        except ValueError:
+                            print("Linha mal formada ignorada: " + linha.strip())
         except FileNotFoundError:
-            print(f"   ERRO: arquivo '{nomeArquivo}' não encontrado.")
-        finally:
-            print(f"   {nomeArquivo}: {len(linhas)} linha(s) lida(s)")
-        return linhas
+            print("Arquivo livros.txt não encontrado!")
 
-    def __avisoLinha(self, nomeArquivo, numero, erro):
-        print(f"   AVISO: {nomeArquivo}, linha {numero} ignorada: {erro}")
+    # Opcao "Visualizar Livros": mostra o acervo
+    def listarLivros(self):
+        print()
+        print("=== Acervo da biblioteca ===")
+        for livro in self.__livros:
+            print(livro)
 
-    def __carregarUsuarios(self):
-        # dicionário que liga o tipo escrito no arquivo à classe correspondente
-        tipos = {"Cliente": Cliente, "Bibliotecario": Bibliotecario}
-        for numero, campos in self.__lerArquivo("usuarios.txt"):
-            try:
-                codigo, nome, tipo, login, senha = campos
-                if tipo not in tipos:
-                    raise ValueError(f"tipo de usuário desconhecido '{tipo}'")
-                self.addUsuario(tipos[tipo](int(codigo), nome, login, senha))
-            except ValueError as erro:
-                self.__avisoLinha("usuarios.txt", numero, erro)
-
-    def __carregarLivros(self):
-        for numero, campos in self.__lerArquivo("livros.txt"):
-            try:
-                codigo, titulo, autor = campos
-                self.addLivro(Livro(int(codigo), titulo, autor))
-            except ValueError as erro:
-                self.__avisoLinha("livros.txt", numero, erro)
-
-    def __carregarEmprestimos(self):
-        """Cada linha tem 1 livro; linhas com o mesmo código viram UM Emprestimo."""
-        for numero, campos in self.__lerArquivo("emprestimos.txt"):
-            try:
-                if len(campos) not in (4, 5):
-                    raise ValueError(f"esperados 4 ou 5 campos, encontrados {len(campos)}")
-                codigo = int(campos[0])
-                codCliente = int(campos[1])
-                codLivro = int(campos[2])
-                data = Emprestimo.converterData(campos[3])
-                renovacoes = int(campos[4]) if len(campos) == 5 else 0
-
-                cliente = self.__usuarios.get(codCliente)
-                if not isinstance(cliente, Cliente):
-                    raise ValueError(f"cliente {codCliente} não existe")
-                livro = self.buscarLivro(codLivro)
-                if livro is None:
-                    raise ValueError(f"livro {codLivro} não existe")
-
-                # 1ª linha desse código: cria o empréstimo; nas demais, só adiciona o livro
-                if codigo not in self.__emprestimos:
-                    self.addEmprestimo(Emprestimo(codigo, cliente, data, renovacoes))
-                self.__emprestimos[codigo].addLivro(livro)
-            except ValueError as erro:
-                self.__avisoLinha("emprestimos.txt", numero, erro)
-
-    def carregarDados(self):
-        print("\n   Carregando dados...")
-        self.__carregarUsuarios()
-        self.__carregarLivros()
-        self.__carregarEmprestimos()  # precisa de usuários e livros já carregados
-
-    def salvarEmprestimos(self):
-        """Regrava o emprestimos.txt (uma linha por livro) com o nº de renovações."""
-        try:
-            with open(self.__caminho("emprestimos.txt"), "w", encoding="utf-8") as arquivo:
-                for emp in self.__emprestimos.values():
-                    for livro in emp.getLivros():
-                        campos = [emp.getCodigo(), emp.getCliente().getCodigo(),
-                                  livro.getCodigo(),
-                                  Emprestimo.formatarData(emp.getDataEmprestimo()),
-                                  emp.getRenovacoes()]
-                        arquivo.write(self.SEPARADOR.join(str(c) for c in campos) + "\n")
-        except OSError as erro:
-            print(f"   ERRO ao gravar emprestimos.txt: {erro}")
+    # Tela Sobre: dados da empresa ficticia e do grupo (igual para os dois menus)
+    def exibirSobre(self):
+        print()
+        print("=== Sobre ===")
+        print("Empresa: NomeDaEmpresa")
+        print("Programa: NomeDoSistema")
+        print("História: escreva aqui a breve história da empresa.")
+        print("Equipe:")
+        print("  - Arthur Vieira Rebelo - Desenvolvedor")
+        print("  - Integrante 2 - Analista de Sistemas")
+        print("  - Integrante 3 - Testador")
