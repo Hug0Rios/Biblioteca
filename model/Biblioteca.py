@@ -25,7 +25,7 @@ class Biblioteca:
     # Le o usuarios.txt e cria Cliente ou Bibliotecario conforme o campo tipo
     def carregarUsuarios(self):
         try:
-            with open("usuarios.txt", "r") as arquivo:
+            with open("usuarios.txt", "r", encoding="UTF-8") as arquivo:
                 for linha in arquivo:
                     if linha.strip() != "":  # so processa linha que nao esta em branco
                         try:
@@ -33,8 +33,9 @@ class Biblioteca:
                             # so chega aqui se o split deu certo
                             if tipo == "Cliente":
                                 self.addUsuario(Cliente(codigo, nome, tipo, login, senha))
-                            elif tipo == "Bibliotecario":
-                                self.addUsuario(Bibliotecario(codigo, nome, tipo, login, senha))
+                            else:
+                                if tipo == "Bibliotecario":
+                                    self.addUsuario(Bibliotecario(codigo, nome, tipo, login, senha))
                         except ValueError:  # linha com campos faltando ou sobrando
                             print("Linha mal formada ignorada: " + linha.strip())
         except FileNotFoundError:
@@ -88,7 +89,7 @@ class Biblioteca:
                 return livro
         return None
 
-    # Le o emprestimos.txt (codEmprestimo;codCliente;codLivro;data).
+    # Le o emprestimos.txt (codEmprestimo;codCliente;codLivro;data;renovacoes).
     # O mesmo codigo de emprestimo aparece em ate 3 linhas (uma por livro):
     # o dicionario junta essas linhas num unico objeto Emprestimo.
     def carregarEmprestimos(self):
@@ -98,7 +99,8 @@ class Biblioteca:
                 for linha in arquivo:
                     if linha.strip() != "":
                         try:
-                            codEmprestimo, codCliente, codLivro, dataTexto = linha.strip().split(";")
+                            codEmprestimo, codCliente, codLivro, dataTexto, textoRenovacoes = linha.strip().split(";")
+                            renovacoes = int(textoRenovacoes)
                             data = datetime.strptime(dataTexto, "%d/%m/%Y")
 
                             cliente = self.buscarCliente(codCliente)
@@ -110,6 +112,7 @@ class Biblioteca:
                                 # Primeira vez que aparece esse codigo: cria o emprestimo
                                 if codEmprestimo not in emprestimosPorCodigo:
                                     emprestimo = Emprestimo(codEmprestimo, cliente, data)
+                                    emprestimo.setRenovacoes(renovacoes)
                                     emprestimo.addLivro(livro)
                                     emprestimosPorCodigo[codEmprestimo] = emprestimo
                                 else:
@@ -128,6 +131,38 @@ class Biblioteca:
         # Passa os emprestimos montados do dicionario para a lista da biblioteca
         for emprestimo in emprestimosPorCodigo.values():
             self.addEmprestimo(emprestimo)
+
+    # Procura na lista de objetos o emprestimo com esse codigo (None se nao achar)
+    def buscarEmprestimo(self, codigo):
+        for emprestimo in self.__emprestimos:
+            if emprestimo.getCodigo() == codigo:
+                return emprestimo
+        return None
+
+    # Opcao 3 do Cliente: renova um emprestimo DO PROPRIO cliente e grava em arquivo
+    def renovarEmprestimo(self, cliente, codigo):
+        emprestimo = self.buscarEmprestimo(codigo)
+        if emprestimo is None or emprestimo.getCliente().getCodigo() != cliente.getCodigo():
+            print("Empréstimo " + codigo + " não encontrado entre os seus empréstimos.")
+        else:
+            if emprestimo.renovar():
+                self.gravarEmprestimos()
+
+    # Regrava o emprestimos.txt inteiro a partir dos OBJETOS Emprestimo.
+    # Cada livro vira uma linha: codEmprestimo;codCliente;codLivro;data;renovacoes
+    def gravarEmprestimos(self):
+        try:
+            with open("emprestimos.txt", "w", encoding="utf-8") as arquivo:
+                for emprestimo in self.__emprestimos:
+                    for livro in emprestimo.getLivros():
+                        linha = (emprestimo.getCodigo() + ";"
+                                 + emprestimo.getCliente().getCodigo() + ";"
+                                 + livro.getCodigo() + ";"
+                                 + emprestimo.getDataEmprestimo().strftime("%d/%m/%Y") + ";"
+                                 + str(emprestimo.getRenovacoes()))
+                        arquivo.write(linha + "\n")
+        except OSError as erro:
+            print("Erro ao gravar emprestimos.txt: " + str(erro))
 
     # Opcao 1 do Cliente: so os emprestimos do cliente logado
     def listarEmprestimosDoCliente(self, cliente):
@@ -151,6 +186,8 @@ class Biblioteca:
         for emprestimo in self.__emprestimos:
             print(emprestimo)
             print()
+
+
 
     # Tela Sobre: dados da empresa ficticia e do grupo (igual para os dois menus)
     def exibirSobre(self):

@@ -60,7 +60,7 @@ class Emprestimo:
         diasDePrazo = PRAZO_DIAS + self.__renovacoes * PRAZO_DIAS
         return self.__dataEmprestimo + timedelta(days=diasDePrazo)
 
-    # Quantos dias passou da data prevista (0 se ainda esta no prazo)
+    # Quantos dias passou da data prevista (0 se ainda continua no prazo)
     def getDiasAtraso(self):
         diferenca = datetime.now() - self.getDataPrevista()
         if diferenca.days > 0:
@@ -73,6 +73,20 @@ class Emprestimo:
     # Multa = R$ 1,50 x dias de atraso x quantidade de livros
     def calcularMulta(self):
         return self.getDiasAtraso() * MULTA_POR_DIA * len(self.__livros)
+
+    # Devolve True se renovou e False se não foi possivel.
+    def renovar(self):
+        if self.estaAtrasado():
+            print("Não é possível renovar: o empréstimo está atrasado.")
+            return False
+        else:
+            if self.__renovacoes >= MAX_RENOVACOES:
+                print("Não é possível renovar: limite de " + str(MAX_RENOVACOES) + " renovações atingido.")
+                return False
+            else:
+                self.__renovacoes = self.__renovacoes + 1
+                print("Empréstimo renovado! Nova data de devolução: " + self.getDataPrevista().strftime("%d/%m/%Y"))
+                return True
 
     def __str__(self):
         texto = "Empréstimo " + self.__codigo + " - Cliente: " + self.__cliente.getNome() + "\n"

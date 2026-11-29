@@ -1,4 +1,3 @@
-from model.Biblioteca import Biblioteca
 from model.Usuario import Usuario
 
 
@@ -22,7 +21,7 @@ class Bibliotecario(Usuario):
                 opcao = -1
 
             if opcao == 1:
-                print("(em construção) Visualizar Empréstimos de todos os clientes")
+                biblioteca.listarTodosEmprestimos()
             else:
                 if opcao == 2:
                     biblioteca.listarLivros()
