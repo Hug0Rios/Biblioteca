@@ -296,6 +296,12 @@ button:disabled { background: var(--bege-borda); color: var(--suave); cursor: no
 
 /* sobre */
 .sobre { display: grid; grid-template-columns: 1.5fr 1fr; gap: 48px; padding: 36px 40px; align-items: center; }
+/* logo da empresa num bloco verde */
+.logo-empresa {
+  display: inline-block; margin-bottom: 22px; padding: 18px 28px;
+  border-radius: 14px; background: linear-gradient(135deg, #64906f, var(--verde-escuro));
+}
+.logo-empresa img { display: block; width: 220px; }
 .sobre h2 { font-size: 1.9rem; font-style: italic; margin-bottom: 14px; }
 .sobre p { margin: 0 0 12px; }
 .fatos { list-style: none; display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 22px 0 0; padding: 0; color: var(--suave); }
