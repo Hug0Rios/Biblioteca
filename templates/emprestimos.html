@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block titulo %}Empréstimos{% endblock %}
+{% block conteudo %}
+<h1>{{ titulo }}</h1>
+
+{% if emprestimos|length == 0 %}
+  <p class="vazio">Nenhum empréstimo encontrado.</p>
+{% endif %}
+
+<div class="grade">
+  {% for e in emprestimos %}
+  <article class="cartao emprestimo {{ 'atrasado' if e.estaAtrasado() else '' }}">
+    <header>
+      <h2>Empréstimo {{ e.getCodigo() }}</h2>
+      {% if e.estaAtrasado() %}
+        <span class="selo atraso">Atrasado</span>
+      {% else %}
+        <span class="selo prazo">No prazo</span>
+      {% endif %}
+    </header>
+
+    {% if usuario.getTipo() == "Bibliotecario" %}
+      <p class="cliente">Cliente: <strong>{{ e.getCliente().getNome() }}</strong></p>
+    {% endif %}
+
+    <ul class="lista-livros">
+      {% for livro in e.getLivros() %}
+        <li>{{ livro.getTitulo() }} <small>— {{ livro.getAutor() }}</small></li>
+      {% endfor %}
+    </ul>
+
+    <dl>
+      <dt>Empréstimo</dt><dd>{{ e.getDataEmprestimo().strftime("%d/%m/%Y") }}</dd>
+      <dt>Devolução prevista</dt><dd>{{ e.getDataPrevista().strftime("%d/%m/%Y") }}</dd>
+      <dt>Renovações</dt><dd>{{ e.getRenovacoes() }} de 2</dd>
+      <dt>Multa</dt>
+      <dd>
+        {% if e.estaAtrasado() %}
+          R$ {{ "%.2f"|format(e.calcularMulta())|replace(".", ",") }}
+          ({{ e.getDiasAtraso() }} dias de atraso)
+        {% else %}
+          Sem multa
+        {% endif %}
+      </dd>
+    </dl>
+
+    {% if usuario.getTipo() == "Cliente" %}
+    <form method="post" action="{{ url_for('renovar', codigo=e.getCodigo()) }}">
+      <button type="submit">Renovar</button>
+    </form>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titulo %}Livros{% endblock %}
+{% block conteudo %}
+<h1>Acervo da biblioteca</h1>
+
+<input id="busca" class="busca" type="search" placeholder="Buscar por título ou autor...">
+
+<div class="grade" id="grade">
+  {% for livro in livros %}
+  <article class="cartao livro">
+    <span class="codigo">#{{ livro.getCodigo() }}</span>
+    <h2>{{ livro.getTitulo() }}</h2>
+    <p>{{ livro.getAutor() }}</p>
+  </article>
+  {% endfor %}
+</div>
+
+<script>
+  // Filtro simples no navegador, sem recarregar a página
+  const busca = document.getElementById("busca");
+  busca.addEventListener("input", () => {
+    const termo = busca.value.toLowerCase();
+    document.querySelectorAll("#grade .livro").forEach(cartao => {
+      cartao.style.display = cartao.textContent.toLowerCase().includes(termo) ? "" : "none";
+    });
+  });
+</script>
+{% endblock %}

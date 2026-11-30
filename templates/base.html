@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}ArmaZen{% endblock %} | ArmaZen</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  {% if usuario %}
+  <header class="topo">
+    <a class="marca" href="{{ url_for('livros') }}">ArmaZen</a>
+    <nav>
+      <a href="{{ url_for('emprestimos') }}">Empréstimos</a>
+      <a href="{{ url_for('livros') }}">Livros</a>
+      <a href="{{ url_for('sobre') }}">Sobre</a>
+    </nav>
+    <div class="quem">
+      <span>{{ usuario.getNome() }} <small>({{ usuario.getTipo() }})</small></span>
+      <a class="sair" href="{{ url_for('sair') }}">Sair</a>
+    </div>
+  </header>
+  {% endif %}
+
+  <main>
+    {% with mensagens = get_flashed_messages(with_categories=true) %}
+      {% for categoria, texto in mensagens %}
+        <div class="aviso {{ categoria }}">{{ texto }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    {% block conteudo %}{% endblock %}
+  </main>
+</body>
+</html>
