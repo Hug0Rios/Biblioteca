@@ -23,5 +23,5 @@ class Livro:
     def getAutor(self):
         return self.__autor
 
-    def visualizarLivro(self):
+    def __str__(self):
         return f"[{self.__codigo}] {self.__titulo} — {self.__autor}"

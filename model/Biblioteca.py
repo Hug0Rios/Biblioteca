@@ -22,7 +22,7 @@ class Biblioteca:
     def addLivro(self, livro):
         self.__livros.append(livro)
 
-    # Le o usuarios.txt e cria Cliente ou Bibliotecario conforme o campo tipo
+    # Le o usuarios.txt e cria Cliente ou Bibliotecario conforme o tipo
     def carregarUsuarios(self):
         try:
             with open("usuarios.txt", "r", encoding="UTF-8") as arquivo:
@@ -41,7 +41,7 @@ class Biblioteca:
         except FileNotFoundError:
             print("Arquivo usuarios.txt não encontrado!")
 
-    # Procura o usuario com esse login E essa senha; devolve o objeto ou None
+    # Procura o usuario com esse login e essa senha; devolve o objeto ou None
     def autenticar(self, login, senha):
         for usuario in self.__usuarios:
             if usuario.getLogin() == login and usuario.getSenha() == senha:
@@ -189,14 +189,15 @@ class Biblioteca:
 
 
 
-    # Tela Sobre: dados da empresa ficticia e do grupo (igual para os dois menus)
+    # Tela Sobre: dados da empresa ficticia e do grupo
     def exibirSobre(self):
         print()
         print("=== Sobre ===")
-        print("Empresa: NomeDaEmpresa")
-        print("Programa: NomeDoSistema")
+        print("Empresa: ARMAFEHU Corporation")
+        print("Programa: ArmaZen")
         print("História: escreva aqui a breve história da empresa.")
         print("Equipe:")
         print("  - Arthur Vieira Rebelo - Desenvolvedor")
-        print("  - Integrante 2 - Analista de Sistemas")
-        print("  - Integrante 3 - Testador")
+        print("  - Mateus Coelho Miranda - Analista de Sistemas")
+        print("  - Felipe Alves de Paula - Testador")
+        print("  - Hugo de Carvalho Rios - Desenvolvedor ")

@@ -5,8 +5,9 @@ def principal():
     biblioteca = Biblioteca()
     biblioteca.carregarUsuarios()
     biblioteca.carregarLivros()
+    biblioteca.carregarEmprestimos()
 
-    print("=== NomeDoSistema | NomeDaEmpresa ===")
+    print("=== ArmaZen | ARMAFEHU Corporation ===")
     login = input("Informe o login do usuário: ")
     senha = input("Informe a senha do usuário: ")
 
