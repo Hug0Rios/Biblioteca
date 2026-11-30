@@ -1,6 +1,7 @@
 import io
 import os
 from contextlib import redirect_stdout
+from datetime import datetime
 from functools import wraps
 
 from flask import Flask, render_template, request, redirect, url_for, session, flash
@@ -42,7 +43,8 @@ def login_obrigatorio(funcao):
 
 @app.context_processor
 def injetar_usuario():
-    return {"usuario": usuario_logado()}
+    # hoje vai pros templates calcularem quantos dias faltam
+    return {"usuario": usuario_logado(), "hoje": datetime.now()}
 
 
 @app.route("/", methods=["GET", "POST"])
@@ -68,7 +70,14 @@ def sair():
 @app.route("/livros")
 @login_obrigatorio
 def livros():
-    return render_template("livros.html", livros=biblioteca.getLivros())
+    # guarda em qual emprestimo cada livro esta (usado na estante)
+    emprestimo_do_livro = {}
+    for emprestimo in biblioteca.getEmprestimos():
+        for livro in emprestimo.getLivros():
+            emprestimo_do_livro[livro.getCodigo()] = emprestimo
+    livros_az = sorted(biblioteca.getLivros(), key=lambda livro: livro.getTitulo().lower())
+    return render_template("livros.html", livros=livros_az,
+                           emprestimo_do_livro=emprestimo_do_livro)
 
 
 @app.route("/emprestimos")

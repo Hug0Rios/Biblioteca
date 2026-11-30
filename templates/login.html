@@ -1,17 +1,49 @@
 {% extends "base.html" %}
+{% from "_icones.html" import icone %}
 {% block titulo %}Entrar{% endblock %}
 {% block conteudo %}
-<section class="login">
-  <h1>ArmaZen</h1>
-  <p class="sub">ARMAFEHU Corporation</p>
-  <form method="post">
-    <label>Login
-      <input type="text" name="login" autofocus required>
-    </label>
-    <label>Senha
-      <input type="password" name="senha" required>
-    </label>
-    <button type="submit">Entrar</button>
-  </form>
-</section>
+<div class="tela-login">
+  <section class="login-arte">
+    <span class="marca">
+      <span class="selo-marca">{{ icone("livro") }}</span>
+      ArmaZen
+    </span>
+
+    <div>
+      <h2>Sua biblioteca,<br><em>organizada.</em></h2>
+      <p>Consulte o acervo, acompanhe seus empréstimos e renove prazos sem precisar ir ao balcão.</p>
+    </div>
+
+    <small>ARMAFEHU Corporation</small>
+
+    <div class="deco-estante" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+  </section>
+
+  <section class="login-form">
+    <div class="caixa">
+      <h1>Bem-vindo(a) de volta</h1>
+      <p class="sub">Clientes e bibliotecários entram com login e senha.</p>
+
+      {% with mensagens = get_flashed_messages(with_categories=true) %}
+        {% for categoria, texto in mensagens %}
+          <div class="aviso {{ categoria }}" role="alert">
+            {{ icone("ok" if categoria == "ok" else "alerta") }} {{ texto }}
+          </div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="post">
+        <label>Login
+          <input type="text" name="login" autocomplete="username" autofocus required>
+        </label>
+        <label>Senha
+          <input type="password" name="senha" autocomplete="current-password" required>
+        </label>
+        <button type="submit">Entrar</button>
+      </form>
+    </div>
+  </section>
+</div>
 {% endblock %}

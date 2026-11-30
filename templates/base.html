@@ -1,3 +1,4 @@
+{% from "_icones.html" import icone, iniciais %}
 <!doctype html>
 <html lang="pt-br">
 <head>
@@ -6,28 +7,49 @@
   <title>{% block titulo %}ArmaZen{% endblock %} | ArmaZen</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
+<body class="{{ 'com-menu' if usuario else 'sem-menu' }}">
   {% if usuario %}
-  <header class="topo">
-    <a class="marca" href="{{ url_for('livros') }}">ArmaZen</a>
+  <aside class="menu">
+    <a class="marca" href="{{ url_for('livros') }}">
+      <span class="selo-marca">{{ icone("livro") }}</span>
+      ArmaZen
+    </a>
+
     <nav>
-      <a href="{{ url_for('emprestimos') }}">Empréstimos</a>
-      <a href="{{ url_for('livros') }}">Livros</a>
-      <a href="{{ url_for('sobre') }}">Sobre</a>
+      <a href="{{ url_for('livros') }}" class="{{ 'ativo' if request.endpoint == 'livros' }}">
+        {{ icone("livros") }} Acervo
+      </a>
+      <a href="{{ url_for('emprestimos') }}" class="{{ 'ativo' if request.endpoint == 'emprestimos' }}">
+        {{ icone("emprestimo") }} Empréstimos
+      </a>
+      <a href="{{ url_for('sobre') }}" class="secundario {{ 'ativo' if request.endpoint == 'sobre' }}">
+        {{ icone("info") }} Sobre
+      </a>
     </nav>
-    <div class="quem">
-      <span>{{ usuario.getNome() }} <small>({{ usuario.getTipo() }})</small></span>
-      <a class="sair" href="{{ url_for('sair') }}">Sair</a>
+
+    <div class="perfil">
+      <span class="avatar">{{ iniciais(usuario.getNome()) }}</span>
+      <div class="dados">
+        <strong>{{ usuario.getNome() }}</strong>
+        <small>{{ "Bibliotecário(a)" if usuario.getTipo() == "Bibliotecario" else "Cliente" }}</small>
+      </div>
+      <a class="sair" href="{{ url_for('sair') }}" title="Sair" aria-label="Sair">{{ icone("sair") }}</a>
     </div>
-  </header>
+  </aside>
   {% endif %}
 
-  <main>
-    {% with mensagens = get_flashed_messages(with_categories=true) %}
-      {% for categoria, texto in mensagens %}
-        <div class="aviso {{ categoria }}">{{ texto }}</div>
-      {% endfor %}
-    {% endwith %}
+  <main class="conteudo">
+    {% if usuario %}
+      <div class="avisos">
+      {% with mensagens = get_flashed_messages(with_categories=true) %}
+        {% for categoria, texto in mensagens %}
+          <div class="aviso {{ categoria }}" role="status">
+            {{ icone("ok" if categoria == "ok" else "alerta") }} {{ texto }}
+          </div>
+        {% endfor %}
+      {% endwith %}
+      </div>
+    {% endif %}
 
     {% block conteudo %}{% endblock %}
   </main>

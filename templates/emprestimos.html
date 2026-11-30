@@ -1,55 +1,203 @@
 {% extends "base.html" %}
+{% from "_icones.html" import icone, iniciais %}
 {% block titulo %}Empréstimos{% endblock %}
 {% block conteudo %}
-<h1>{{ titulo }}</h1>
+{% set eh_cliente = usuario.getTipo() == "Cliente" %}
 
-{% if emprestimos|length == 0 %}
-  <p class="vazio">Nenhum empréstimo encontrado.</p>
-{% endif %}
+{# totais do resumo #}
+{% set ns = namespace(atrasados=0, multa=0, livros=0) %}
+{% for e in emprestimos %}
+  {% set ns.livros = ns.livros + e.getLivros()|length %}
+  {% if e.estaAtrasado() %}
+    {% set ns.atrasados = ns.atrasados + 1 %}
+    {% set ns.multa = ns.multa + e.calcularMulta() %}
+  {% endif %}
+{% endfor %}
 
-<div class="grade">
+<header class="cabecalho">
+  <div class="titulo-pagina">
+    <div>
+      <h1 class="etiqueta">{{ titulo }}</h1>
+      <p class="sub">
+        {% if eh_cliente %}Acompanhe os prazos e renove seus empréstimos.
+        {% else %}Visão geral de todos os empréstimos ativos.{% endif %}
+      </p>
+    </div>
+  </div>
+
+  {% if emprestimos %}
+  <div class="ferramentas">
+    <div class="filtros">
+      <button type="button" class="ativo" data-filtro="todos">Todos</button>
+      <button type="button" data-filtro="prazo">No prazo</button>
+      <button type="button" data-filtro="atrasado">Atrasados</button>
+    </div>
+    {% if not eh_cliente %}
+    <label class="campo-busca">
+      {{ icone("busca") }}
+      <input id="busca" type="search" placeholder="Buscar por cliente, livro ou código...">
+    </label>
+    {% endif %}
+    <span class="contagem" id="contagem">{{ emprestimos|length }} empréstimos</span>
+  </div>
+  {% endif %}
+</header>
+
+<div class="grade" id="grade">
   {% for e in emprestimos %}
-  <article class="cartao emprestimo {{ 'atrasado' if e.estaAtrasado() else '' }}">
-    <header>
-      <h2>Empréstimo {{ e.getCodigo() }}</h2>
-      {% if e.estaAtrasado() %}
-        <span class="selo atraso">Atrasado</span>
-      {% else %}
-        <span class="selo prazo">No prazo</span>
-      {% endif %}
+  {% set atrasado = e.estaAtrasado() %}
+  {% set restantes = (e.getDataPrevista().date() - hoje.date()).days %}
+  {# % do prazo que ja passou #}
+  {% set total_dias = (e.getDataPrevista().date() - e.getDataEmprestimo().date()).days %}
+  {% set passados = (hoje.date() - e.getDataEmprestimo().date()).days %}
+  {% set pct = [passados * 100 // total_dias, 100]|min %}
+  <article class="cartao emprestimo {{ 'atrasado' if atrasado }}" data-situacao="{{ 'atrasado' if atrasado else 'prazo' }}">
+    <header class="faixa">
+      <div>
+        <h2>Empréstimo #{{ e.getCodigo() }}</h2>
+        <small>
+          {% if atrasado %}{{ e.getDiasAtraso() }} dias de atraso
+          {% elif restantes == 0 %}Vence hoje
+          {% else %}Vence em {{ restantes }} dias{% endif %}
+        </small>
+      </div>
+      <span class="selo">{{ "Atrasado" if atrasado else "No prazo" }}</span>
     </header>
 
-    {% if usuario.getTipo() == "Bibliotecario" %}
-      <p class="cliente">Cliente: <strong>{{ e.getCliente().getNome() }}</strong></p>
-    {% endif %}
+    <div class="corpo">
+      {% if not eh_cliente %}
+        <p class="cliente">
+          <span class="avatar">{{ iniciais(e.getCliente().getNome()) }}</span>
+          <strong>{{ e.getCliente().getNome() }}</strong>
+        </p>
+      {% endif %}
 
-    <ul class="lista-livros">
-      {% for livro in e.getLivros() %}
-        <li>{{ livro.getTitulo() }} <small>— {{ livro.getAutor() }}</small></li>
-      {% endfor %}
-    </ul>
+      <div>
+        <div class="prazo-rotulo">
+          <span>{{ e.getDataEmprestimo().strftime("%d/%m") }}</span>
+          <span>{{ "Prazo esgotado" if atrasado else pct ~ "% do prazo" }}</span>
+          <span>{{ e.getDataPrevista().strftime("%d/%m") }}</span>
+        </div>
+        <div class="prazo-barra"><i style="width: {{ pct }}%"></i></div>
+      </div>
 
-    <dl>
-      <dt>Empréstimo</dt><dd>{{ e.getDataEmprestimo().strftime("%d/%m/%Y") }}</dd>
-      <dt>Devolução prevista</dt><dd>{{ e.getDataPrevista().strftime("%d/%m/%Y") }}</dd>
-      <dt>Renovações</dt><dd>{{ e.getRenovacoes() }} de 2</dd>
-      <dt>Multa</dt>
-      <dd>
-        {% if e.estaAtrasado() %}
-          R$ {{ "%.2f"|format(e.calcularMulta())|replace(".", ",") }}
-          ({{ e.getDiasAtraso() }} dias de atraso)
-        {% else %}
-          Sem multa
+      <ul class="lista-livros">
+        {% for livro in e.getLivros() %}
+          <li>
+            {{ icone("livro") }}
+            <div><strong>{{ livro.getTitulo() }}</strong><small>{{ livro.getAutor() }}</small></div>
+          </li>
+        {% endfor %}
+      </ul>
+
+      <dl>
+        <div><dt>Retirada</dt><dd>{{ e.getDataEmprestimo().strftime("%d/%m/%Y") }}</dd></div>
+        <div><dt>Devolução</dt><dd>{{ e.getDataPrevista().strftime("%d/%m/%Y") }}</dd></div>
+        <div>
+          <dt>Renovações</dt>
+          <dd>{{ e.getRenovacoes() }} de 2
+            <span class="renovacoes">
+              {% for i in range(2) %}<i class="{{ 'usada' if i < e.getRenovacoes() }}"></i>{% endfor %}
+            </span>
+          </dd>
+        </div>
+        <div>
+          <dt>Multa</dt>
+          {% if atrasado %}
+            <dd class="multa">R$ {{ "%.2f"|format(e.calcularMulta())|replace(".", ",") }}</dd>
+          {% else %}
+            <dd>Sem multa</dd>
+          {% endif %}
+        </div>
+      </dl>
+
+      {# bibliotecario nao renova #}
+      {% if eh_cliente %}
+      <form method="post" action="{{ url_for('renovar', codigo=e.getCodigo()) }}">
+        <button type="submit" {{ 'disabled' if atrasado or e.getRenovacoes() >= 2 }}>
+          {{ icone("relogio") }} Renovar por +14 dias
+        </button>
+        {% if atrasado %}
+          <p class="motivo">Empréstimos atrasados não podem ser renovados.</p>
+        {% elif e.getRenovacoes() >= 2 %}
+          <p class="motivo">Limite de renovações atingido.</p>
         {% endif %}
-      </dd>
-    </dl>
-
-    {% if usuario.getTipo() == "Cliente" %}
-    <form method="post" action="{{ url_for('renovar', codigo=e.getCodigo()) }}">
-      <button type="submit">Renovar</button>
-    </form>
-    {% endif %}
+      </form>
+      {% endif %}
+    </div>
   </article>
   {% endfor %}
 </div>
+
+<p class="vazio" id="vazio" {{ 'hidden' if emprestimos }}>Nenhum empréstimo encontrado.</p>
+
+{# resumo #}
+<div class="gaveta" id="gaveta">
+  <button type="button" class="gaveta-aba" id="gaveta-aba">
+    {{ icone("grafico") }}
+    <span>Resumo</span>
+    {% if ns.atrasados %}<b>{{ ns.atrasados }}</b>{% endif %}
+  </button>
+  <aside class="cartao resumo">
+    <h2>Resumo</h2>
+    <div class="numero">
+      {{ icone("emprestimo") }}
+      <div><strong>{{ emprestimos|length }}</strong><span>empréstimos ({{ ns.livros }} livros)</span></div>
+    </div>
+    <div class="numero">
+      {{ icone("ok") }}
+      <div><strong>{{ emprestimos|length - ns.atrasados }}</strong><span>no prazo</span></div>
+    </div>
+    <div class="numero ruim">
+      {{ icone("alerta") }}
+      <div><strong>{{ ns.atrasados }}</strong><span>atrasados</span></div>
+    </div>
+    <div class="numero ruim">
+      {{ icone("dinheiro") }}
+      <div><strong>R$ {{ "%.2f"|format(ns.multa)|replace(".", ",") }}</strong><span>em multas</span></div>
+    </div>
+  </aside>
+</div>
+
+<script>
+  // abrir e fechar o resumo
+  const gaveta = document.getElementById("gaveta");
+  if (localStorage.getItem("resumoAberto") === "sim") gaveta.classList.add("aberta");
+  document.getElementById("gaveta-aba").addEventListener("click", () => {
+    gaveta.classList.toggle("aberta");
+    localStorage.setItem("resumoAberto", gaveta.classList.contains("aberta") ? "sim" : "nao");
+  });
+
+  // filtros e busca
+  const cartoes = document.querySelectorAll("#grade .emprestimo");
+  const busca = document.getElementById("busca"); // so tem pro bibliotecario
+  let filtro = "todos";
+
+  function semAcento(texto) {
+    return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  }
+
+  function aplicar() {
+    const termo = busca ? semAcento(busca.value) : "";
+    let visiveis = 0;
+    cartoes.forEach(cartao => {
+      const passaFiltro = filtro === "todos" || cartao.dataset.situacao === filtro;
+      const passaBusca = semAcento(cartao.textContent).includes(termo);
+      cartao.hidden = !(passaFiltro && passaBusca);
+      if (!cartao.hidden) visiveis++;
+    });
+    document.getElementById("contagem").textContent = visiveis + " empréstimos";
+    document.getElementById("vazio").hidden = visiveis > 0;
+  }
+
+  document.querySelectorAll(".filtros button").forEach(botao => {
+    botao.addEventListener("click", () => {
+      document.querySelector(".filtros .ativo").classList.remove("ativo");
+      botao.classList.add("ativo");
+      filtro = botao.dataset.filtro;
+      aplicar();
+    });
+  });
+  if (busca) busca.addEventListener("input", aplicar);
+</script>
 {% endblock %}
