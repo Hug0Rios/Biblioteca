@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Acervo{% endblock %}
+{% block conteudo %}
+
+{# contadores do topo #}
+{% set ns = namespace(emprestados=0, atrasados=0) %}
+{% for livro in livros %}
+  {% set e = emprestimo_do_livro.get(livro.getCodigo()) %}
+  {% if e %}
+    {% set ns.emprestados = ns.emprestados + 1 %}
+    {% if e.estaAtrasado() %}{% set ns.atrasados = ns.atrasados + 1 %}{% endif %}
+  {% endif %}
+{% endfor %}
+
+<header class="cabecalho colado">
+  <div class="titulo-pagina">
+    <div>
+      <h1 class="etiqueta">Acervo da biblioteca</h1>
+      <p class="sub">{{ livros|length }} livros, {{ ns.emprestados }} emprestados e {{ ns.atrasados }} atrasados</p>
+    </div>
+    <ul class="legenda">
+      <li><i class="fita-mini"></i> Emprestado</li>
+      <li><i class="fita-mini atrasada"></i> Atrasado</li>
+    </ul>
+  </div>
+
+  <div class="ferramentas">
+    <label class="campo-busca">
+      {{ icone("busca") }}
+      <input id="busca" type="search" placeholder="Buscar por título, autor ou código...">
+    </label>
+    <div class="filtros">
+      <button type="button" class="ativo" data-ordem="titulo">A-Z</button>
+      <button type="button" data-ordem="emprestimo">Empréstimo</button>
+      <button type="button" data-ordem="vencimento">Vencimento</button>
+    </div>
+    <span class="contagem" id="contagem">{{ livros|length }} livros</span>
+  </div>
+</header>
+
+{# cores das capas #}
+{% set cores = ["#4a6b57", "#8a4f35", "#2f4537", "#6e2f2b", "#6f8f73", "#a7793b", "#5c4a3a"] %}
+
+<section class="estante">
+ <div class="estante-rolagem" id="rolagem">
+  <div class="prateleiras" id="prateleiras">
+   <div class="prateleira"></div>
+   <div class="prateleira"></div>
+  </div>
+ </div>
+</section>
+
+{# o js coloca esses livros nas prateleiras #}
+<div id="livros" hidden>
+    {% for livro in livros %}
+    {% set e = emprestimo_do_livro.get(livro.getCodigo()) %}
+    {% set n = livro.getCodigo()|int %}
+    {% set titulo = livro.getTitulo() %}
+    {% set largura = 52 if titulo|length <= 13 else (70 if titulo|length <= 24 else 86) %}
+    {% set altura = 214 + (n * 7 % 5) * 11 %}
+    <article class="livro {{ 'atrasado' if e and e.estaAtrasado() }}" tabindex="0"
+             data-titulo="{{ titulo }}"
+             data-emprestimo="{{ e.getDataEmprestimo().strftime('%Y-%m-%d') if e }}"
+             data-vencimento="{{ e.getDataPrevista().strftime('%Y-%m-%d') if e }}">
+      <div class="lombada" style="--alt: {{ altura }}px; width: {{ largura }}px; background-color: {{ cores[n * 3 % 7] }}">
+        <span class="titulo">{{ titulo }}</span>
+        <span class="autor">{{ livro.getAutor().split()[-1] }}</span>
+        {% if e %}<span class="fita"></span>{% endif %}
+      </div>
+
+      <div class="ficha">
+        <small>#{{ livro.getCodigo() }}</small>
+        <strong>{{ titulo }}</strong>
+        <span>{{ livro.getAutor() }}</span>
+        {% if e %}
+          {% set restantes = (e.getDataPrevista().date() - hoje.date()).days %}
+          <p class="situacao {{ 'ruim' if e.estaAtrasado() else 'bom' }}">
+            {% if e.estaAtrasado() %}Atrasado há {{ e.getDiasAtraso() }} dias
+            {% elif restantes == 0 %}Vence hoje
+            {% else %}Vence em {{ restantes }} dias{% endif %}
+          </p>
+          <dl>
+            <dt>Cliente</dt><dd>{{ e.getCliente().getNome() }}</dd>
+            <dt>Empréstimo</dt><dd>#{{ e.getCodigo() }} em {{ e.getDataEmprestimo().strftime("%d/%m/%Y") }}</dd>
+            <dt>Devolução</dt><dd>{{ e.getDataPrevista().strftime("%d/%m/%Y") }}</dd>
+          </dl>
+        {% else %}
+          <p class="situacao">Disponível na estante</p>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+</div>
+
+<script>
+  const prateleiras = document.getElementById("prateleiras");
+  const [prateleira1, prateleira2] = prateleiras.children;
+  const livros = [...document.querySelectorAll("#livros .livro")];
+
+  // enche a prateleira de cima e o resto vai pra de baixo
+  function arrumarEstante() {
+    const espaco = document.getElementById("rolagem").clientWidth - 44;
+    let usado = 0;
+    let cheia = false;
+    livros.filter(livro => !livro.hidden).forEach(livro => {
+      const largura = parseFloat(livro.querySelector(".lombada").style.width) + 3;
+      if (!cheia && usado + largura <= espaco) {
+        prateleira1.appendChild(livro);
+        usado += largura;
+      } else {
+        cheia = true;
+        prateleira2.appendChild(livro);
+      }
+    });
+  }
+
+  // ordenacao
+  function porTitulo(a, b) {
+    return a.dataset.titulo.localeCompare(b.dataset.titulo, "pt-BR");
+  }
+
+  // emprestados primeiro, os disponiveis vao pro final
+  function porData(campo, maisRecentePrimeiro) {
+    return function (a, b) {
+      const dataA = a.dataset[campo];
+      const dataB = b.dataset[campo];
+      if (dataA && !dataB) return -1;
+      if (!dataA && dataB) return 1;
+      if (!dataA && !dataB) return porTitulo(a, b);
+      // data ta em AAAA-MM-DD, entao da pra comparar como texto
+      if (maisRecentePrimeiro) return dataB.localeCompare(dataA);
+      return dataA.localeCompare(dataB);
+    };
+  }
+
+  const ordens = {
+    titulo: porTitulo,
+    emprestimo: porData("emprestimo", true),
+    vencimento: porData("vencimento", false),
+  };
+
+  function ordenar(tipo) {
+    livros.sort(ordens[tipo]);
+    arrumarEstante();
+  }
+  ordenar("titulo");
+
+  document.querySelectorAll(".filtros button").forEach(botao => {
+    botao.addEventListener("click", () => {
+      document.querySelector(".filtros .ativo").classList.remove("ativo");
+      botao.classList.add("ativo");
+      ordenar(botao.dataset.ordem);
+    });
+  });
+
+  // busca (ignora acento)
+  function semAcento(texto) {
+    return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  }
+  document.getElementById("busca").addEventListener("input", evento => {
+    const termo = semAcento(evento.target.value);
+    let visiveis = 0;
+    livros.forEach(livro => {
+      livro.hidden = !semAcento(livro.textContent).includes(termo);
+      if (!livro.hidden) visiveis++;
+    });
+    document.getElementById("contagem").textContent = visiveis + " livros";
+    arrumarEstante();
+  });
+
+  // livro perto da borda: ficha abre pro outro lado
+  livros.forEach(livro => {
+    livro.addEventListener("mouseenter", () => {
+      const bordaDireita = document.getElementById("rolagem").getBoundingClientRect().right;
+      const pertoDaBorda = livro.getBoundingClientRect().left + 270 > bordaDireita;
+      livro.classList.toggle("ficha-esquerda", pertoDaBorda);
+    });
+  });
+
+  // altura das prateleiras de acordo com a tela
+  function encherTela() {
+    const espaco = window.innerHeight - prateleiras.getBoundingClientRect().top - 30;
+    const linha = Math.max(316, espaco / 2);
+    prateleiras.style.setProperty("--linha", linha + "px");
+    arrumarEstante();
+  }
+  encherTela();
+  window.addEventListener("resize", encherTela);
+
+  // rodinha do mouse rola a estante pro lado
+  const rolagem = document.getElementById("rolagem");
+  rolagem.addEventListener("wheel", evento => {
+    if (rolagem.scrollWidth > rolagem.clientWidth && evento.deltaY !== 0) {
+      rolagem.scrollLeft += evento.deltaY;
+      evento.preventDefault();
+    }
+  }, { passive: false });
+</script>
+{% endblock %}

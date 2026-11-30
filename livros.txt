@@ -8,3 +8,33 @@
 8;Código Limpo;Robert C. Martin
 9;Entendendo Algoritmos;Aditya Bhargava
 10;O Hobbit;J. R. R. Tolkien
+11;Capitães da Areia;Jorge Amado
+12;O Alienista;Machado de Assis
+13;Quincas Borba;Machado de Assis
+14;Iracema;José de Alencar
+15;Senhora;José de Alencar
+16;Macunaíma;Mário de Andrade
+17;Triste Fim de Policarpo Quaresma;Lima Barreto
+18;O Quinze;Rachel de Queiroz
+19;Morte e Vida Severina;João Cabral de Melo Neto
+20;Auto da Compadecida;Ariano Suassuna
+21;Torto Arado;Itamar Vieira Junior
+22;Os Sertões;Euclides da Cunha
+23;Ensaio sobre a Cegueira;José Saramago
+24;Cem Anos de Solidão;Gabriel García Márquez
+25;1984;George Orwell
+26;A Revolução dos Bichos;George Orwell
+27;O Pequeno Príncipe;Antoine de Saint-Exupéry
+28;Dom Quixote;Miguel de Cervantes
+29;Orgulho e Preconceito;Jane Austen
+30;Crime e Castigo;Fiódor Dostoiévski
+31;O Senhor dos Anéis;J. R. R. Tolkien
+32;Harry Potter e a Pedra Filosofal;J. K. Rowling
+33;O Alquimista;Paulo Coelho
+34;Sapiens;Yuval Noah Harari
+35;A Arte da Guerra;Sun Tzu
+36;O Programador Pragmático;Andrew Hunt
+37;Use a Cabeça! Python;Paul Barry
+38;Algoritmos: Teoria e Prática;Thomas H. Cormen
+39;Introdução à Programação com Python;Nilo Ney Coutinho Menezes
+40;Arquitetura Limpa;Robert C. Martin

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Sobre{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <h1>Sobre</h1>
+  <p class="sub">Quem somos e quem fez o ArmaZen.</p>
+</header>
+
+<section class="cartao sobre">
+  <div class="sobre-texto">
+    <h2>De uma garagem para a sua biblioteca.</h2>
+    <p>
+      A ARMAFEHU Corporation nasceu na garagem de casa, quando nós quatro, com 19 anos,
+      decidimos resolver um problema simples: a bagunça nos empréstimos de livros.
+      Com um computador emprestado, muito café e cadernos cheios de rabiscos, criamos o
+      ArmaZen, um sistema para organizar acervo e prazos sem complicação.
+    </p>
+    <p>O nome da empresa junta as iniciais de quem a fundou: <strong>AR</strong>thur, <strong>MA</strong>teus, <strong>FE</strong>lipe e <strong>HU</strong>go.</p>
+
+    <ul class="fatos">
+      <li>{{ icone("predio") }} ARMAFEHU Corporation</li>
+      <li>{{ icone("livro") }} ArmaZen</li>
+      <li>{{ icone("casa") }} Fundada numa garagem</li>
+    </ul>
+  </div>
+
+  <ul class="equipe">
+    {% for nome, funcao in equipe %}
+    <li>
+      {{ icone("pessoa") }}
+      <div><strong>{{ nome }}</strong><small>{{ funcao }}</small></div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}
