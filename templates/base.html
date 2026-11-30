@@ -10,9 +10,8 @@
 <body class="{{ 'com-menu' if usuario else 'sem-menu' }}">
   {% if usuario %}
   <aside class="menu">
-    <a class="marca" href="{{ url_for('livros') }}">
-      <span class="selo-marca">{{ icone("livro") }}</span>
-      ArmaZen
+    <a class="logo-menu" href="{{ url_for('livros') }}" title="ArmaZen">
+      <img src="{{ url_for('static', filename='logo-armazen.png') }}" alt="ArmaZen">
     </a>
 
     <nav>
